@@ -100,3 +100,12 @@ def test_method_has_precedence_over_other_parameters():
     # Act, Assert
     # MOON_SIGHTING_COMMITTEE has a fajr_angle of 18 and should overwrite fajr_angle provided
     assert params.fajr_angle == 18
+
+
+def test_method_adjustments_are_not_shared_across_instances():
+    p1 = CalculationParameters(method=CalculationMethod.MUSLIM_WORLD_LEAGUE)
+    p2 = CalculationParameters(method=CalculationMethod.MUSLIM_WORLD_LEAGUE)
+
+    assert p1.method_adjustments is not p2.method_adjustments
+    p1.method_adjustments.dhuhr = 10
+    assert p2.method_adjustments.dhuhr == 1
