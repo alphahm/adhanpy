@@ -7,19 +7,19 @@ def julian_day(
     if minutes != 0.0:
         hours = hours + (minutes / 60.0)
 
-    Y = year if month > 2 else year - 1
-    M = month if month > 2 else month + 12
-    D = day + (hours / 24)
+    adjusted_year = year if month > 2 else year - 1
+    adjusted_month = month if month > 2 else month + 12
+    day_fraction = day + (hours / 24)
 
-    A = math.floor(Y / 100)
-    B = math.floor(2 - A + (A / 4))
+    century = math.floor(adjusted_year / 100)
+    gregorian_correction = math.floor(2 - century + (century / 4))
 
-    i0 = int(365.25 * (Y + 4716))
-    i1 = int(30.6001 * (M + 1))
+    year_term = int(365.25 * (adjusted_year + 4716))
+    month_term = int(30.6001 * (adjusted_month + 1))
 
-    return i0 + i1 + D + B - 1524.5
+    return year_term + month_term + day_fraction + gregorian_correction - 1524.5
 
 
-def julian_century(JD):
+def julian_century(julian_day_number):
     # Equation from Astronomical Algorithms page 163
-    return (JD - 2451545.0) / 36525
+    return (julian_day_number - 2451545.0) / 36525

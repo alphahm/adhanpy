@@ -24,26 +24,39 @@ def days_since_solstice(day_of_year: int, year: int, latitude: float) -> int:
 def season_adjusted_morning_twilight(
     latitude: float, day_of_year: int, year: int, sunrise: datetime
 ):
-    a = 75 + ((28.65 / 55.0) * abs(latitude))
-    b = 75 + ((19.44 / 55.0) * abs(latitude))
-    c = 75 + ((32.74 / 55.0) * abs(latitude))
-    d = 75 + ((48.10 / 55.0) * abs(latitude))
+    adjustment_at_day_0 = 75 + ((28.65 / 55.0) * abs(latitude))
+    adjustment_at_day_91 = 75 + ((19.44 / 55.0) * abs(latitude))
+    adjustment_at_day_137 = 75 + ((32.74 / 55.0) * abs(latitude))
+    adjustment_at_day_183 = 75 + ((48.10 / 55.0) * abs(latitude))
 
     # final double adjustment;
-    dyy = days_since_solstice(day_of_year, year, latitude)
+    solstice_days = days_since_solstice(day_of_year, year, latitude)
 
-    if dyy < 91:
-        adjustment = a + (b - a) / 91.0 * dyy
-    elif dyy < 137:
-        adjustment = b + (c - b) / 46.0 * (dyy - 91)
-    elif dyy < 183:
-        adjustment = c + (d - c) / 46.0 * (dyy - 137)
-    elif dyy < 229:
-        adjustment = d + (c - d) / 46.0 * (dyy - 183)
-    elif dyy < 275:
-        adjustment = c + (b - c) / 46.0 * (dyy - 229)
+    if solstice_days < 91:
+        adjustment = (
+            adjustment_at_day_0
+            + (adjustment_at_day_91 - adjustment_at_day_0) / 91.0 * solstice_days
+        )
+    elif solstice_days < 137:
+        adjustment = adjustment_at_day_91 + (
+            adjustment_at_day_137 - adjustment_at_day_91
+        ) / 46.0 * (solstice_days - 91)
+    elif solstice_days < 183:
+        adjustment = adjustment_at_day_137 + (
+            adjustment_at_day_183 - adjustment_at_day_137
+        ) / 46.0 * (solstice_days - 137)
+    elif solstice_days < 229:
+        adjustment = adjustment_at_day_183 + (
+            adjustment_at_day_137 - adjustment_at_day_183
+        ) / 46.0 * (solstice_days - 183)
+    elif solstice_days < 275:
+        adjustment = adjustment_at_day_137 + (
+            adjustment_at_day_91 - adjustment_at_day_137
+        ) / 46.0 * (solstice_days - 229)
     else:
-        adjustment = b + (a - b) / 91.0 * (dyy - 275)
+        adjustment = adjustment_at_day_91 + (
+            adjustment_at_day_0 - adjustment_at_day_91
+        ) / 91.0 * (solstice_days - 275)
 
     return sunrise + timedelta(seconds=-int(round(adjustment * 60.0)))
 
@@ -51,23 +64,36 @@ def season_adjusted_morning_twilight(
 def season_adjusted_evening_twilight(
     latitude: float, day: int, year: int, sunset: datetime
 ) -> datetime:
-    a = 75 + ((25.60 / 55.0) * abs(latitude))
-    b = 75 + ((2.050 / 55.0) * abs(latitude))
-    c = 75 - ((9.210 / 55.0) * abs(latitude))
-    d = 75 + ((6.140 / 55.0) * abs(latitude))
+    adjustment_at_day_0 = 75 + ((25.60 / 55.0) * abs(latitude))
+    adjustment_at_day_91 = 75 + ((2.050 / 55.0) * abs(latitude))
+    adjustment_at_day_137 = 75 - ((9.210 / 55.0) * abs(latitude))
+    adjustment_at_day_183 = 75 + ((6.140 / 55.0) * abs(latitude))
 
-    dyy = days_since_solstice(day, year, latitude)
-    if dyy < 91:
-        adjustment = a + (b - a) / 91.0 * dyy
-    elif dyy < 137:
-        adjustment = b + (c - b) / 46.0 * (dyy - 91)
-    elif dyy < 183:
-        adjustment = c + (d - c) / 46.0 * (dyy - 137)
-    elif dyy < 229:
-        adjustment = d + (c - d) / 46.0 * (dyy - 183)
-    elif dyy < 275:
-        adjustment = c + (b - c) / 46.0 * (dyy - 229)
+    solstice_days = days_since_solstice(day, year, latitude)
+    if solstice_days < 91:
+        adjustment = (
+            adjustment_at_day_0
+            + (adjustment_at_day_91 - adjustment_at_day_0) / 91.0 * solstice_days
+        )
+    elif solstice_days < 137:
+        adjustment = adjustment_at_day_91 + (
+            adjustment_at_day_137 - adjustment_at_day_91
+        ) / 46.0 * (solstice_days - 91)
+    elif solstice_days < 183:
+        adjustment = adjustment_at_day_137 + (
+            adjustment_at_day_183 - adjustment_at_day_137
+        ) / 46.0 * (solstice_days - 137)
+    elif solstice_days < 229:
+        adjustment = adjustment_at_day_183 + (
+            adjustment_at_day_137 - adjustment_at_day_183
+        ) / 46.0 * (solstice_days - 183)
+    elif solstice_days < 275:
+        adjustment = adjustment_at_day_137 + (
+            adjustment_at_day_91 - adjustment_at_day_137
+        ) / 46.0 * (solstice_days - 229)
     else:
-        adjustment = b + (a - b) / 91.0 * (dyy - 275)
+        adjustment = adjustment_at_day_91 + (
+            adjustment_at_day_0 - adjustment_at_day_91
+        ) / 91.0 * (solstice_days - 275)
 
     return sunset + timedelta(seconds=int(round(adjustment * 60.0)))
