@@ -34,6 +34,8 @@ parameters = CalculationParameters(fajr_angle=18, isha_angle=18)
 prayer_times = PrayerTimes(coordinates, today, calculation_parameters=parameters)
 ```
 
+The date argument can be a `datetime` or a `date`.
+
 If passing a calculation method to the calculation parameters object, the calculation method
 will have precedence and will overwrite other parameters you may have also passed.
 

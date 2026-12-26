@@ -1,5 +1,4 @@
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from adhanpy.calculation.CalculationMethod import CalculationMethod
 from adhanpy.calculation.CalculationParameters import CalculationParameters
@@ -10,24 +9,22 @@ from adhanpy.calculation.Twilight import (
 from adhanpy.data.Prayer import Prayer
 from adhanpy.astronomy.SolarTime import SolarTime
 from adhanpy.data.Coordinates import Coordinates
-from adhanpy.util.TimeComponents import TimeComponents
-from adhanpy.util.DateComponents import DateComponents
-from adhanpy.util.CalendarUtil import rounded_minute
+from adhanpy.util.CalendarUtil import hours_to_datetime, rounded_minute
 
 
 class PrayerTimes:
     def __init__(
         self,
         coordinates: tuple[float, float],
-        date: datetime,
-        calculation_method: Optional[CalculationMethod] = None,
-        calculation_parameters: Optional[CalculationParameters] = None,
-        time_zone: Optional[ZoneInfo] = None,
+        date: datetime | date,
+        calculation_method: CalculationMethod | None = None,
+        calculation_parameters: CalculationParameters | None = None,
+        time_zone: ZoneInfo | None = None,
     ):
         """
         Arguments:
             coordinates: (latitude, longitude)
-            date: DateComponents
+            date: date or datetime
             calculation_parameters: CalculationParameters
             time_zone: example ZoneInfo("Europe/London")
         Returns:
@@ -50,64 +47,43 @@ class PrayerTimes:
 
         latitude, longitude = coordinates
         self.coordinates = Coordinates(latitude, longitude)
-        self._date_components = DateComponents.from_utc(date)
         self.time_zone = time_zone
 
         self._prayer_date = datetime(
-            self._date_components.year,
-            self._date_components.month,
-            self._date_components.day,
-            tzinfo=timezone.utc,
+            date.year, date.month, date.day, tzinfo=timezone.utc
         )
 
         self._day_of_year = self._prayer_date.timetuple().tm_yday
 
         tomorrow_date = self._prayer_date + timedelta(days=1)
-        tomorrow_date_components = DateComponents.from_utc(tomorrow_date)
 
-        self._solar_time = SolarTime(self._date_components, self.coordinates)
+        self._solar_time = SolarTime(self._prayer_date, self.coordinates)
 
-        time_components = TimeComponents.from_float(self._solar_time.transit)
-        transit = (
-            None
-            if time_components is None
-            else time_components.date_components(self._date_components)
+        transit = hours_to_datetime(self._prayer_date, self._solar_time.transit)
+        self._sunrise_time = hours_to_datetime(
+            self._prayer_date, self._solar_time.sunrise
+        )
+        self._sunset_time = hours_to_datetime(
+            self._prayer_date, self._solar_time.sunset
         )
 
-        time_components = TimeComponents.from_float(self._solar_time.sunrise)
-        self._sunrise_components = (
-            None
-            if time_components is None
-            else time_components.date_components(self._date_components)
-        )
-
-        time_components = TimeComponents.from_float(self._solar_time.sunset)
-        self._sunset_components = (
-            None
-            if time_components is None
-            else time_components.date_components(self._date_components)
-        )
-
-        tomorrow_solar_time = SolarTime(tomorrow_date_components, self.coordinates)
-        tomorrow_sunrise_components = TimeComponents.from_float(
-            tomorrow_solar_time.sunrise
+        tomorrow_solar_time = SolarTime(tomorrow_date, self.coordinates)
+        tomorrow_sunrise_time = hours_to_datetime(
+            tomorrow_date, tomorrow_solar_time.sunrise
         )
 
         if (
             transit is None
-            or self._sunrise_components is None
-            or self._sunset_components is None
-            or tomorrow_sunrise_components is None
+            or self._sunrise_time is None
+            or self._sunset_time is None
+            or tomorrow_sunrise_time is None
         ):
             raise RuntimeError
 
         # get night length
-        tomorrow_sunrise = tomorrow_sunrise_components.date_components(
-            tomorrow_date_components
-        )
         self.night_length = (
-            tomorrow_sunrise.timestamp() * 1000
-            - self._sunset_components.timestamp() * 1000
+            tomorrow_sunrise_time.timestamp() * 1000
+            - self._sunset_time.timestamp() * 1000
         )
         self.night_portions = self.calculation_parameters.night_portions()
 
@@ -117,23 +93,22 @@ class PrayerTimes:
         self._set_dhuhr(transit)
         self._set_asr()
         self._set_maghrib()
-        self._set_isha(self._sunset_components)
+        self._set_isha(self._sunset_time)
 
         self._adjust_prayers_time_zone()
 
     def _set_fajr(self):
-        temp_fajr = None
-        if time_components := TimeComponents.from_float(
-            self._solar_time.hour_angle(-self.calculation_parameters.fajr_angle, False)
-        ):
-            temp_fajr = time_components.date_components(self._date_components)
+        temp_fajr = hours_to_datetime(
+            self._prayer_date,
+            self._solar_time.hour_angle(-self.calculation_parameters.fajr_angle, False),
+        )
 
         if (
             self.calculation_parameters.method
             == CalculationMethod.MOON_SIGHTING_COMMITTEE
         ):
             if self.coordinates.latitude >= 55:
-                temp_fajr = self._sunrise_components + timedelta(
+                temp_fajr = self._sunrise_time + timedelta(
                     seconds=-1 * int(self.night_length / 7000)
                 )
 
@@ -141,14 +116,12 @@ class PrayerTimes:
                 self.coordinates.latitude,
                 self._day_of_year,
                 self._prayer_date.year,
-                self._sunrise_components,
+                self._sunrise_time,
             )
         else:
             portion = self.night_portions.fajr
             night_fraction = int(portion * self.night_length / 1000)
-            safe_fajr = self._sunrise_components + timedelta(
-                seconds=-1 * night_fraction
-            )
+            safe_fajr = self._sunrise_time + timedelta(seconds=-1 * night_fraction)
 
         if temp_fajr is None or temp_fajr < safe_fajr:
             temp_fajr = safe_fajr
@@ -165,7 +138,7 @@ class PrayerTimes:
             self.calculation_parameters.adjustments,
             self.calculation_parameters.method_adjustments,
             "sunrise",
-            self._sunrise_components,
+            self._sunrise_time,
         )
 
     def _set_dhuhr(self, time):
@@ -177,18 +150,19 @@ class PrayerTimes:
         )
 
     def _set_asr(self):
-        if time_components := TimeComponents.from_float(
+        temp_asr = hours_to_datetime(
+            self._prayer_date,
             self._solar_time.afternoon(
                 self.calculation_parameters.madhab.get_shadow_length()
+            ),
+        )
+        if temp_asr is not None:
+            self.asr = self._rounded_minute(
+                self.calculation_parameters.adjustments,
+                self.calculation_parameters.method_adjustments,
+                "asr",
+                temp_asr,
             )
-        ):
-            if temp_asr := time_components.date_components(self._date_components):
-                self.asr = self._rounded_minute(
-                    self.calculation_parameters.adjustments,
-                    self.calculation_parameters.method_adjustments,
-                    "asr",
-                    temp_asr,
-                )
         try:
             self.asr.hour
         except:
@@ -199,7 +173,7 @@ class PrayerTimes:
             self.calculation_parameters.adjustments,
             self.calculation_parameters.method_adjustments,
             "maghrib",
-            self._sunset_components,
+            self._sunset_time,
         )
 
     def _set_isha(self, sunset):
@@ -213,14 +187,12 @@ class PrayerTimes:
                 seconds=self.calculation_parameters.isha_interval * 60
             )
         except:
-            timeComponents = TimeComponents.from_float(
+            temp_isha = hours_to_datetime(
+                self._prayer_date,
                 self._solar_time.hour_angle(
                     -self.calculation_parameters.isha_angle, True
-                )
+                ),
             )
-
-            if timeComponents is not None:
-                temp_isha = timeComponents.date_components(self._date_components)
 
             if (
                 self.calculation_parameters.method
@@ -228,7 +200,7 @@ class PrayerTimes:
                 and self.coordinates.latitude >= 55
             ):
                 night_fraction = int(self.night_length / 7000)
-                temp_isha = self._sunset_components + timedelta(seconds=night_fraction)
+                temp_isha = self._sunset_time + timedelta(seconds=night_fraction)
 
             if (
                 self.calculation_parameters.method
@@ -237,16 +209,14 @@ class PrayerTimes:
                 safe_isha = season_adjusted_evening_twilight(
                     self.coordinates.latitude,
                     self._day_of_year,
-                    self._date_components.year,
-                    self._sunset_components,
+                    self._prayer_date.year,
+                    self._sunset_time,
                 )
             else:
                 portion = self.night_portions.isha
                 night_fraction = int(portion * self.night_length / 1000)
 
-                safe_isha = self._sunset_components + timedelta(
-                    seconds=int(night_fraction)
-                )
+                safe_isha = self._sunset_time + timedelta(seconds=int(night_fraction))
 
             if temp_isha is None or temp_isha > safe_isha:
                 temp_isha = safe_isha
