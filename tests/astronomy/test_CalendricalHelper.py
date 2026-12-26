@@ -30,12 +30,12 @@ def test_julian_day(year, month, day, expected):
 def test_julian_day_with_hours_and_minutes():
     # Comparison values generated from http://aa.usno.navy.mil/data/docs/JulianDate.php
 
-    jdVal = 2457215.67708333
+    julian_day_value = 2457215.67708333
     assert CalendricalHelper.julian_day(2015, 7, 12, 4.25) == pytest.approx(
-        jdVal, abs=1e-6
+        julian_day_value, abs=1e-6
     )
     assert CalendricalHelper.julian_day(2015, 7, 12, 4, 15) == pytest.approx(
-        jdVal, abs=1e-6
+        julian_day_value, abs=1e-6
     )
     assert CalendricalHelper.julian_day(2015, 7, 12, 8.0) == pytest.approx(
         2457215.833333, abs=1e-6
@@ -46,7 +46,7 @@ def test_julian_day_with_hours_and_minutes():
 
 
 def test_julian_hours():
-    j1 = CalendricalHelper.julian_day(2010, 1, 3)
-    j2 = CalendricalHelper.julian_day(2010, 1, 1, 48)
+    julian_day_1 = CalendricalHelper.julian_day(2010, 1, 3)
+    julian_day_2 = CalendricalHelper.julian_day(2010, 1, 1, 48)
 
-    assert j1 == pytest.approx(j2, abs=1e-7)
+    assert julian_day_1 == pytest.approx(julian_day_2, abs=1e-7)

@@ -5,14 +5,14 @@ from adhanpy.PrayerTimes import PrayerTimes
 
 
 def print_prayer_times(when: datetime, prayer_times: PrayerTimes):
-    format = "%H:%M"
+    time_format = "%H:%M"
     print(f"Prayer times for {today.strftime('%A %d %B %Y')}:")
-    print(f"Fajr: {prayer_times.fajr.strftime(format)}")
-    print(f"Sunrise: {prayer_times.sunrise.strftime(format)}")
-    print(f"Dhuhr: {prayer_times.dhuhr.strftime(format)}")
-    print(f"Asr: {prayer_times.asr.strftime(format)}")
-    print(f"Maghrib: {prayer_times.maghrib.strftime(format)}")
-    print(f"Isha: {prayer_times.isha.strftime(format)}")
+    print(f"Fajr: {prayer_times.fajr.strftime(time_format)}")
+    print(f"Sunrise: {prayer_times.sunrise.strftime(time_format)}")
+    print(f"Dhuhr: {prayer_times.dhuhr.strftime(time_format)}")
+    print(f"Asr: {prayer_times.asr.strftime(time_format)}")
+    print(f"Maghrib: {prayer_times.maghrib.strftime(time_format)}")
+    print(f"Isha: {prayer_times.isha.strftime(time_format)}")
 
 
 if __name__ == "__main__":

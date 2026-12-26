@@ -3,7 +3,7 @@ import adhanpy.util.FloatUtil as FloatUtil
 
 
 @pytest.mark.parametrize(
-    "value, max, expected, tolerance",
+    "value, bound, expected, tolerance",
     [
         (2.0, -5, -3, 1e-5),
         (-4.0, -5.0, -4, 1e-5),
@@ -18,8 +18,8 @@ import adhanpy.util.FloatUtil as FloatUtil
         (360.1, 360, 0.1, 1e-2),
     ],
 )
-def test_normalize_with_bound(value, max, expected, tolerance):
-    assert FloatUtil.normalize_with_bound(value, max) == pytest.approx(
+def test_normalize_with_bound(value, bound, expected, tolerance):
+    assert FloatUtil.normalize_with_bound(value, bound) == pytest.approx(
         expected, abs=tolerance
     )
 

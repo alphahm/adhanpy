@@ -32,10 +32,10 @@ def test_solar_time():
 def test_right_ascension_edge_case():
     coordinates = Coordinates(35 + 47.0 / 60.0, -78 - 39.0 / 60.0)
 
-    for i in range(365):
-        time = SolarTime(_make_date_with_offset(2016, 1, 1, i), coordinates)
+    for day_offset in range(365):
+        time = SolarTime(_make_date_with_offset(2016, 1, 1, day_offset), coordinates)
 
-        if i > 0:
+        if day_offset > 0:
             # transit from one day to another should not differ more than one minute
             assert abs(time.transit - previous_time.transit) < (1.0 / 60.0)
 

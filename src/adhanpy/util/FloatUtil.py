@@ -1,8 +1,8 @@
 import math
 
 
-def normalize_with_bound(value, max):
-    return value - (max * (math.floor(value / max)))
+def normalize_with_bound(value, bound):
+    return value - (bound * (math.floor(value / bound)))
 
 
 def unwind_angle(value):
