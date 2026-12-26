@@ -11,7 +11,7 @@ and other development tools are made use of.
 
 ## Requirements
 
-* Python >= 3.9
+* Python >= 3.14
 
 ## Installation
 
