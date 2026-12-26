@@ -95,10 +95,6 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-## Licence
-
-MIT
-
 ## Acknowledgments
 
 Credits go to the author of the original implementation in Java and other languages, especially the very complex astronomy
