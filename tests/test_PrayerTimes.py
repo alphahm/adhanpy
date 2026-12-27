@@ -1,10 +1,9 @@
+from datetime import date, datetime
 import math
 import pytest
-from adhanpy.util.DateComponents import DateComponents
 from adhanpy.calculation.CalculationMethod import CalculationMethod
 from adhanpy.calculation.CalculationParameters import CalculationParameters
 from adhanpy.astronomy.SolarTime import SolarTime
-from adhanpy.util.TimeComponents import TimeComponents
 from adhanpy.calculation.Madhab import Madhab
 from adhanpy.PrayerTimes import PrayerTimes
 from adhanpy.calculation.PrayerAdjustments import PrayerAdjustments
@@ -13,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 def test_PrayerTimes():
     # Arrange
-    date = DateComponents(2015, 7, 12)
+    day = date(2015, 7, 12)
     params = CalculationParameters(method=CalculationMethod.NORTH_AMERICA)
     params.madhab = Madhab.HANAFI
     coordinates = (35.7750, -78.6336)
@@ -21,7 +20,7 @@ def test_PrayerTimes():
     time_zone = ZoneInfo("America/New_York")
 
     # Act
-    prayer_times = PrayerTimes(coordinates, date, calculation_parameters=params)
+    prayer_times = PrayerTimes(coordinates, day, calculation_parameters=params)
 
     # Assert
     assert prayer_times.fajr.astimezone(time_zone).strftime(time_format) == "04:42 AM"
@@ -37,7 +36,7 @@ def test_PrayerTimes():
 
 
 def test_either_calculation_method_or_calculation_parameters_is_passed():
-    date = DateComponents(2015, 7, 12)
+    day = date(2015, 7, 12)
     method = CalculationMethod.NORTH_AMERICA
     params = CalculationParameters(method=method)
     coordinates = (35.7750, -78.6336)
@@ -46,23 +45,23 @@ def test_either_calculation_method_or_calculation_parameters_is_passed():
         ValueError,
         match="Only one of calculation_method or calculation_parameters must be passed.",
     ):
-        PrayerTimes(coordinates, date, method, params)
+        PrayerTimes(coordinates, day, method, params)
 
 
-def test_when_transit_or_sunrise_components_or_sunset_components_or_tomorrow_sunrise_components_is_none_it_should_raise_exception(
+def test_when_transit_or_sunrise_or_sunset_or_tomorrow_sunrise_is_none_it_should_raise_exception(
     mocker,
 ):
-    date = DateComponents(2015, 7, 12)
-    mocker.patch.object(TimeComponents, "from_float", lambda value: None)
+    day = date(2015, 7, 12)
+    mocker.patch("adhanpy.PrayerTimes.hours_to_datetime", lambda day, value: None)
     method = CalculationMethod.NORTH_AMERICA
     coordinates = (35.7750, -78.6336)
 
     with pytest.raises(RuntimeError):
-        PrayerTimes(coordinates, date, method)
+        PrayerTimes(coordinates, day, method)
 
 
 def test_when_asr_is_not_set_raise_exception(mocker):
-    date = DateComponents(2015, 7, 12)
+    day = date(2015, 7, 12)
     mocker.patch.object(
         SolarTime, "afternoon", lambda solar_time, shadow_length: math.inf
     )
@@ -70,15 +69,15 @@ def test_when_asr_is_not_set_raise_exception(mocker):
     coordinates = (35.7750, -78.6336)
 
     with pytest.raises(RuntimeError):
-        PrayerTimes(coordinates, date, method)
+        PrayerTimes(coordinates, day, method)
 
 
 def test_prayer_times_with_method_with_isha_interval():
-    date = DateComponents(2022, 8, 8)
+    day = date(2022, 8, 8)
     parameters = CalculationParameters(method=CalculationMethod.UMM_AL_QURA)
     coordinates = (21.422510, 39.826168)
 
-    prayer_times = PrayerTimes(coordinates, date, calculation_parameters=parameters)
+    prayer_times = PrayerTimes(coordinates, day, calculation_parameters=parameters)
 
     interval_maghrib_isha = prayer_times.isha - prayer_times.maghrib
 
@@ -87,7 +86,7 @@ def test_prayer_times_with_method_with_isha_interval():
 
 def test_offsets():
     # Arrange
-    date = DateComponents(2015, 12, 1)
+    day = date(2015, 12, 1)
     coordinates = (35.7750, -78.6336)
     time_format = "%I:%M %p"
     time_zone = ZoneInfo("America/New_York")
@@ -108,13 +107,13 @@ def test_offsets():
 
     # Act
     prayer_times_with_no_offsets = PrayerTimes(
-        coordinates, date, calculation_parameters=parameters_with_no_offsets
+        coordinates, day, calculation_parameters=parameters_with_no_offsets
     )
     prayer_times_with_offsets = PrayerTimes(
-        coordinates, date, calculation_parameters=parameters_with_offsets
+        coordinates, day, calculation_parameters=parameters_with_offsets
     )
     prayer_times_with_blank_adjustments = PrayerTimes(
-        coordinates, date, calculation_parameters=parameters_with_blank_adjustments
+        coordinates, day, calculation_parameters=parameters_with_blank_adjustments
     )
 
     # Assert
@@ -206,14 +205,14 @@ def test_offsets():
 
 def test_moon_sighting_method():
     # Arrange
-    date = DateComponents(2016, 1, 31)
+    day = date(2016, 1, 31)
     coordinates = (35.7750, -78.6336)
     calculation_method = CalculationMethod.MOON_SIGHTING_COMMITTEE
     time_format = "%I:%M %p"
     time_zone = ZoneInfo("America/New_York")
 
     # Act
-    prayer_times = PrayerTimes(coordinates, date, calculation_method)
+    prayer_times = PrayerTimes(coordinates, day, calculation_method)
 
     # Assert
     assert prayer_times.fajr.astimezone(time_zone).strftime(time_format) == "05:48 AM"
@@ -231,7 +230,7 @@ def test_moon_sighting_method():
 def test_moon_sighting_method_high_lat():
     # Values from http://www.moonsighting.com/pray.php
     # Arrange
-    date = DateComponents(2016, 1, 1)
+    day = date(2016, 1, 1)
     parameters = CalculationParameters(method=CalculationMethod.MOON_SIGHTING_COMMITTEE)
     parameters.madhab = Madhab.HANAFI
     coordinates = (59.9094, 10.7349)
@@ -239,7 +238,7 @@ def test_moon_sighting_method_high_lat():
     time_zone = ZoneInfo("Europe/Oslo")
 
     # Act
-    prayer_times = PrayerTimes(coordinates, date, calculation_parameters=parameters)
+    prayer_times = PrayerTimes(coordinates, day, calculation_parameters=parameters)
 
     # Assert
     assert prayer_times.fajr.astimezone(time_zone).strftime(time_format) == "07:34 AM"
@@ -263,26 +262,26 @@ def test_moon_sighting_method_high_lat_different_times_of_year():
     time_zone = ZoneInfo("Europe/Oslo")
 
     # Act, Assert
-    date = DateComponents(2015, 7, 12)
-    prayer_times = PrayerTimes(coordinates, date, calculation_parameters=params)
+    day = date(2015, 7, 12)
+    prayer_times = PrayerTimes(coordinates, day, calculation_parameters=params)
     assert prayer_times.fajr.astimezone(time_zone).strftime(time_format) == "03:26 AM"
 
-    date = DateComponents(2015, 10, 12)
-    prayer_times = PrayerTimes(coordinates, date, calculation_parameters=params)
+    day = date(2015, 10, 12)
+    prayer_times = PrayerTimes(coordinates, day, calculation_parameters=params)
     assert prayer_times.dhuhr.astimezone(time_zone).strftime(time_format) == "01:09 PM"
 
-    date = DateComponents(2015, 4, 12)
-    prayer_times = PrayerTimes(coordinates, date, calculation_parameters=params)
+    day = date(2015, 4, 12)
+    prayer_times = PrayerTimes(coordinates, day, calculation_parameters=params)
     assert prayer_times.asr.astimezone(time_zone).strftime(time_format) == "05:04 PM"
 
-    date = DateComponents(2015, 5, 12)
-    prayer_times = PrayerTimes(coordinates, date, calculation_parameters=params)
+    day = date(2015, 5, 12)
+    prayer_times = PrayerTimes(coordinates, day, calculation_parameters=params)
     assert (
         prayer_times.maghrib.astimezone(time_zone).strftime(time_format) == "09:43 PM"
     )
 
-    date = DateComponents(2015, 9, 12)
-    prayer_times = PrayerTimes(coordinates, date, calculation_parameters=params)
+    day = date(2015, 9, 12)
+    prayer_times = PrayerTimes(coordinates, day, calculation_parameters=params)
     assert prayer_times.isha.astimezone(time_zone).strftime(time_format) == "09:03 PM"
 
 
@@ -294,10 +293,10 @@ def test_prayer_times_timezone_conversion():
     time_zone = ZoneInfo("Europe/London")
 
     # Winter time, UTC and GMT share the same time
-    date_winter = DateComponents(2022, 1, 1)
+    date_winter = date(2022, 1, 1)
 
     # Summer time, BST: UTC + 1
-    date_summer = DateComponents(2022, 8, 1)
+    date_summer = date(2022, 8, 1)
 
     # Act,  Assert
     prayer_times = PrayerTimes(
@@ -325,3 +324,20 @@ def test_prayer_times_timezone_conversion():
         time_zone=time_zone,
     )
     assert prayer_times.fajr.strftime(time_format) == "03:37 AM"
+
+
+def test_only_the_calendar_day_of_the_date_is_used():
+    coordinates = (35.7750, -78.6336)
+    params = CalculationParameters(method=CalculationMethod.NORTH_AMERICA)
+    params.madhab = Madhab.HANAFI
+
+    zoned = PrayerTimes(
+        coordinates,
+        datetime(2015, 7, 12, 20, 30, tzinfo=ZoneInfo("America/Los_Angeles")),
+        calculation_parameters=params,
+    )
+    bare = PrayerTimes(coordinates, date(2015, 7, 12), calculation_parameters=params)
+
+    for name in ("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"):
+        assert getattr(zoned, name) == getattr(bare, name)
+    assert zoned.night_length == bare.night_length

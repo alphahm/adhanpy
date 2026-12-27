@@ -1,19 +1,19 @@
 import math
+from datetime import date
 from adhanpy.astronomy.Astronomical import (
     approximate_transit,
     corrected_hour_angle,
     corrected_transit,
 )
 from adhanpy.astronomy.CalendricalHelper import julian_day
+from adhanpy.data.Coordinates import Coordinates
 from adhanpy.data.ShadowLength import ShadowLength
 from adhanpy.astronomy.SolarCoordinates import SolarCoordinates
 
 
 class SolarTime:
-    def __init__(self, date_components, coordinates):
-        julian_date = julian_day(
-            date_components.year, date_components.month, date_components.day
-        )
+    def __init__(self, date: date, coordinates: Coordinates):
+        julian_date = julian_day(date.year, date.month, date.day)
 
         self.prev_solar = SolarCoordinates(julian_date - 1)
         self.solar = SolarCoordinates(julian_date)
