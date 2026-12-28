@@ -4,19 +4,15 @@ import math
 
 def rounded_minute(when: datetime) -> datetime:
     """
-    Round the seconds of a datetime object to 0 or 1 minute
-    and add it to the datetime's minutes when possible or
-    drop the seconds
+    Round the datetime to the nearest minute, half-up: seconds 0-29 round
+    down and 30-59 round up. Seconds and microseconds are cleared, and the
+    result carries across hour, day, month and year while keeping the timezone.
     when: datetime object
-    return: datetime object with seconds rounded to the nearest minute
+    return: datetime object rounded to the nearest minute
     """
-    minute = when.minute
-    second = when.second
-
-    try:
-        rounded = when.replace(minute=int(minute + round(second / 60)), second=0)
-    except ValueError:
-        rounded = when.replace(second=0)
+    rounded = when.replace(second=0, microsecond=0)
+    if when.second >= 30:
+        rounded += timedelta(minutes=1)
 
     return rounded
 
